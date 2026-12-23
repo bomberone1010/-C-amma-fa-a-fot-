@@ -1,7 +1,7 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
-<title>Quand’era?</title><main id="app"></main><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="db.js"></script><script>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="C’amma fa a fot"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="s.css">
+<title>C’amma fa a fot</title><main id="app"></main><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="db.js"></script><script>
 const PRE='quandera-snx-';let peer,host,me,code,players=new Map(),round=[],k=-1,cur,phase='lobby';
-function home(err=''){app.innerHTML=`<h1>Quand’era?</h1><input id="n" placeholder="Il tuo nome" maxlength="20"><button id="new">Crea stanza</button><input id="c" placeholder="Codice stanza" inputmode="numeric"><button id="join">Entra</button><p role="alert">${err}</p>`;
+function home(err=''){app.innerHTML=`<img class="logo" src="logo.jpg" alt="C’amma fa a fot"><input id="n" placeholder="Il tuo nome" maxlength="20"><button id="new">Crea stanza</button><input id="c" placeholder="Codice stanza" inputmode="numeric"><button id="join">Entra</button><p role="alert">${err}</p>`;
 $('#new').onclick=create;$('#join').onclick=join}
 const name=()=>$('#n').value.trim()||'Anonimo';
 async function create(){me=name();const a=await all().catch(()=>[]);const ok=a.filter(p=>p.date);if(!ok.length)return home('Su questo telefono non ci sono foto. Può creare la stanza solo chi le ha caricate.');
