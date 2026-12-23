@@ -1,0 +1,36 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
+<title>Quand’era?</title><main id="app"></main><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="db.js"></script><script>
+const PRE='quandera-snx-';let peer,host,me,code,players=new Map(),round=[],k=-1,cur,phase='lobby';
+function home(err=''){app.innerHTML=`<h1>Quand’era?</h1><input id="n" placeholder="Il tuo nome" maxlength="20"><button id="new">Crea stanza</button><input id="c" placeholder="Codice stanza" inputmode="numeric"><button id="join">Entra</button><p role="alert">${err}</p>`;
+$('#new').onclick=create;$('#join').onclick=join}
+const name=()=>$('#n').value.trim()||'Anonimo';
+async function create(){me=name();const a=await all().catch(()=>[]);const ok=a.filter(p=>p.date);if(!ok.length)return home('Su questo telefono non ci sono foto. Può creare la stanza solo chi le ha caricate.');
+code=String(1000+Math.random()*9000|0);peer=new Peer(PRE+code);peer.on('error',()=>home('Connessione non riuscita, riprova.'));
+peer.on('open',()=>{host=true;players.set('h',{name:me,score:0});lobby()});
+peer.on('connection',c=>{c.on('data',m=>{if(m.t==='join'){players.set(c.peer,{name:String(m.name),score:0,c});if(phase==='lobby')lobby();else if(phase==='play')c.send(cur)}
+if(m.t==='guess')guess(c.peer,m)});c.on('close',()=>{players.delete(c.peer);if(phase==='lobby')lobby();else check()})})}
+function join(){me=name();const c0=$('#c').value.trim();if(!c0)return home('Scrivi il codice.');app.innerHTML='<p>Mi collego…</p>';peer=new Peer();
+peer.on('error',()=>home('Stanza non trovata.'));peer.on('open',()=>{host=peer.connect(PRE+c0,{reliable:true});host.on('open',()=>host.send({t:'join',name:me}));host.on('data',render);host.on('close',()=>home('L’host ha chiuso la stanza.'))})}
+function send(m){for(const p of players.values())p.c?.send(m);render(m)}
+function lobby(){send({t:'lobby',code,names:[...players.values()].map(p=>p.name)})}
+async function start(){const a=(await all()).filter(p=>p.date);let used=[];try{used=JSON.parse(localStorage.used||'[]')}catch(e){}
+const mix=x=>{for(let i=x.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[x[i],x[j]]=[x[j],x[i]]}return x};
+let fresh=mix(a.filter(p=>!used.includes(p.id)));if(fresh.length<10){used=[];fresh=[...fresh,...mix(a.filter(p=>!fresh.includes(p)))]}
+round=fresh.slice(0,10);localStorage.used=JSON.stringify([...used,...round.map(p=>p.id)]);for(const p of players.values())p.score=0;k=-1;next()}
+function next(){if(++k>=round.length){phase='end';return send({t:'end',rows:[...players.values()].sort((a,b)=>b.score-a.score).map(p=>[p.name,p.score+' punti'])})}
+phase='play';for(const p of players.values())p.g=null;cur={t:'photo',k,n:round.length,src:round[k].src};send(cur)}
+function guess(id,m){const p=players.get(id);if(p&&phase==='play'&&m.k===k&&/^\d{4}-\d\d-\d\d$/.test(m.d)){p.g=m.d;check()}}
+function check(){if(phase==='play'&&[...players.values()].every(p=>p.g))reveal()}
+function reveal(){phase='reveal';const d=round[k].date;const rows=[...players.values()].map(p=>{let t='nessuna risposta';if(p.g){const x=Math.round(Math.abs(new Date(p.g)-new Date(d))/864e5),pt=Math.round(1000*Math.exp(-x/365));p.score+=pt;t=`${fmt(p.g)}, errore ${x} gg, +${pt}`}return[p.name,t]});send({t:'reveal',date:d,rows,src:round[k].src})}
+const table=r=>r.map(x=>`<p><b>${esc(x[0])}</b><br>${esc(x[1])}</p>`).join('');
+const btn=t=>host===true?`<button id="h">${t}</button>`:'';
+const img=s=>`<div class="print"><img src="${esc(s)}" alt="Foto"></div>`;
+function render(m){
+if(m.t==='lobby'){app.innerHTML=`<p>Codice stanza</p><h1>${esc(m.code)}</h1>${m.names.map(n=>`<p>${esc(n)}</p>`).join('')}${btn('Inizia il round')||'<p>Aspetta che l’host inizi.</p>'}`;if($('#h'))$('#h').onclick=start}
+if(m.t==='photo'){app.innerHTML=`<p>Foto ${m.k+1} di ${m.n}</p>${img(m.src)}<input type="date" id="g" aria-label="La tua risposta"><button id="ok">Conferma la data</button>${btn('Mostra i risultati ora')}`;
+$('#ok').onclick=()=>{const d=$('#g').value;if(!d)return;$('#ok').disabled=true;$('#ok').textContent='Risposta inviata';const g={t:'guess',k:m.k,d};host===true?guess('h',g):host.send(g)};if($('#h'))$('#h').onclick=reveal}
+if(m.t==='reveal'){app.innerHTML=`${img(m.src)}<h1>${esc(fmt(m.date))}</h1>${table(m.rows)}${btn('Avanti')}`;if($('#h'))$('#h').onclick=next}
+if(m.t==='end'){app.innerHTML=`<h1>Classifica</h1>${table(m.rows)}${btn('Nuovo round')}`;if($('#h'))$('#h').onclick=start}
+scrollTo(0,0)}
+home();
+</script>

@@ -1,0 +1,13 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
+<title>Quand’era? Admin</title><main id="app"><h1>Le tue foto</h1><p id="msg"></p><label class="btn">Aggiungi foto<input id="f" type="file" accept="image/*" multiple hidden></label><button id="out">Salva una copia di sicurezza</button><label class="btn">Ripristina copia<input id="in" type="file" accept=".json" hidden></label><div id="list"></div></main><script src="db.js"></script><script>
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};i.onerror=no;i.src=u})}
+async function exif(f){const m=new TextDecoder('latin1').decode(await f.arrayBuffer()).match(/(19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g);return m?m.sort()[0].slice(0,10).replace(/:/g,'-'):''}
+async function show(){const a=await all();$('#msg').textContent=a.length+' foto salvate, '+a.filter(p=>!p.date).length+' senza data';
+$('#list').innerHTML=a.map(p=>`<div class="row"><img loading="lazy" src="${esc(p.src)}" alt=""><input type="date" value="${esc(p.date)}" data-id="${esc(p.id)}"><button data-x="${esc(p.id)}" aria-label="Elimina">✕</button></div>`).join('');
+for(const i of app.querySelectorAll('[data-id]'))i.onchange=()=>put({...a.find(p=>p.id===i.dataset.id),date:i.value});
+for(const b of app.querySelectorAll('[data-x]'))b.onclick=async()=>{await del(b.dataset.x);show()}}
+$('#f').onchange=async e=>{let n=0,bad=0;const fs=[...e.target.files];for(const f of fs){$('#msg').textContent=`Carico ${++n} di ${fs.length}…`;try{await put({id:crypto.randomUUID(),src:await shrink(f),date:await exif(f)})}catch(x){bad++}}await show();if(bad)$('#msg').textContent+=`. ${bad} non caricate`};
+$('#out').onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await all())],{type:'application/json'}));a.download='foto-quandera.json';a.click()};
+$('#in').onchange=async e=>{try{for(const p of JSON.parse(await e.target.files[0].text()))await put(p);show()}catch(x){$('#msg').textContent='File non valido'}};
+navigator.storage?.persist?.();show();
+</script>
